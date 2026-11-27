@@ -1,0 +1,20 @@
+﻿{
+  "name": "visitor-photo-slideshow",
+  "version": "1.0.0",
+  "description": "Real-time visitor photo slideshow with returning visitor memory and privacy controls",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/app.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "multer": "^2.0.0",
+    "sharp": "^0.33.5",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}
