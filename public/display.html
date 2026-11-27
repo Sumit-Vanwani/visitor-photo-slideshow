@@ -1,0 +1,326 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart TV Visitor Slideshow</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #050811;
+      color: #fff;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      height: 100vh; width: 100vw; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+    }
+
+    /* Animated Idle Welcome Screen */
+    #idleScreen {
+      text-align: center; padding: 3rem; max-width: 820px;
+      animation: floatIn 0.8s ease-out;
+    }
+    @keyframes floatIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .idle-glow {
+      position: fixed; inset: 0; z-index: -1;
+      background: radial-gradient(circle at 25% 30%, rgba(59, 130, 246, 0.22), transparent 50%),
+                  radial-gradient(circle at 75% 70%, rgba(139, 92, 246, 0.22), transparent 50%);
+      animation: pulseBg 8s ease-in-out infinite alternate;
+    }
+    @keyframes pulseBg {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+    .idle-icon { font-size: 4.5rem; margin-bottom: 1rem; display: block; }
+    #idleScreen h1 {
+      font-size: 3.6rem; font-weight: 800; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 40%, #93c5fd 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 1rem;
+    }
+    #idleScreen p { font-size: 1.45rem; color: #cbd5e1; line-height: 1.5; }
+    .url-chip {
+      display: inline-block; margin-top: 1.75rem;
+      background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 0.75rem 1.5rem; border-radius: 999px;
+      font-size: 1.15rem; color: #93c5fd; font-weight: 600;
+    }
+
+    /* Active Slideshow Stage */
+    #slideContainer {
+      display: none; position: relative; width: 100vw; height: 100vh;
+      align-items: center; justify-content: center; overflow: hidden;
+    }
+    /* Blurred ambient background fills screen for portrait photos */
+    #ambientBg {
+      position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px);
+      object-fit: cover; filter: blur(36px) brightness(0.42) saturate(1.2);
+      z-index: 0; transition: opacity 0.6s ease;
+    }
+    #slideImg {
+      position: relative; z-index: 1;
+      max-width: 94vw; max-height: 92vh; object-fit: contain;
+      border-radius: 16px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.75);
+      animation: kenBurns 6s ease-out forwards;
+    }
+    @keyframes kenBurns {
+      from { opacity: 0; transform: scale(0.97); }
+      12% { opacity: 1; }
+      to { opacity: 1; transform: scale(1.02); }
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: absolute; top: 1.75rem; left: 2rem; right: 2rem; z-index: 3;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .hud-pill {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 0.55rem 1.1rem; border-radius: 999px;
+      font-size: 0.95rem; font-weight: 600; color: #e2e8f0;
+    }
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+    }
+    .live-dot.offline { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+
+    .controls { display: flex; gap: 0.5rem; opacity: 0.25; transition: opacity 0.25s; }
+    body:hover .controls { opacity: 1; }
+    .ctrl-btn {
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff; padding: 0.5rem 0.9rem; border-radius: 999px;
+      font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    .ctrl-btn:hover { background: #3b82f6; border-color: #3b82f6; }
+
+    /* Visitor Lower-Third Banner */
+    .banner {
+      position: absolute; bottom: 2.5rem; left: 2.5rem; z-index: 3;
+      background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 1.2rem 1.85rem; border-radius: 18px;
+      border-left: 6px solid #3b82f6;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      animation: slideInLeft 0.45s ease-out;
+    }
+    .banner.returning { border-left-color: #f59e0b; }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .banner h2 { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.01em; }
+    .badge {
+      display: inline-block; font-size: 0.92rem; padding: 0.28rem 0.75rem;
+      border-radius: 8px; background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #000; font-weight: 800; margin-top: 0.4rem;
+    }
+
+    /* Bottom Slide Timer Bar */
+    .timer-track {
+      position: absolute; bottom: 0; left: 0; width: 100%; height: 6px;
+      background: rgba(255, 255, 255, 0.12); z-index: 4;
+    }
+    .timer-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+    }
+  </style>
+</head>
+<body>
+  <div class="idle-glow"></div>
+
+  <div id="idleScreen">
+    <span class="idle-icon">✨📷✨</span>
+    <h1>Welcome Visitors!</h1>
+    <p>Share your favorite moments from today and watch them appear live on this screen.</p>
+    <div class="url-chip" id="uploadHint">Open the upload page on your phone to join</div>
+  </div>
+
+  <div id="slideContainer">
+    <img id="ambientBg" src="" alt="" aria-hidden="true" />
+
+    <div class="top-hud">
+      <div class="hud-pill">
+        <span class="live-dot" id="connDot"></span>
+        <span id="connText">LIVE</span>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn" id="pauseBtn">Pause</button>
+        <button class="ctrl-btn" id="fsBtn">Fullscreen</button>
+      </div>
+      <div class="hud-pill" id="queueCount">Up next: 0</div>
+    </div>
+
+    <img id="slideImg" src="" alt="Visitor Photo" />
+
+    <div class="banner" id="bannerBox">
+      <h2 id="visitorTitle">Welcome!</h2>
+      <div id="memoryBadge" class="badge" style="display:none;">Memory from a Previous Visit</div>
+    </div>
+
+    <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let slideDurationMs = 5000;
+    const queue = [];
+    let isPlaying = false;
+    let isPaused = false;
+    let currentTimer = null;
+    let remainingMs = 0;
+    let slideStartedAt = 0;
+
+    const idleScreen = document.getElementById('idleScreen');
+    const slideContainer = document.getElementById('slideContainer');
+    const ambientBg = document.getElementById('ambientBg');
+    const slideImg = document.getElementById('slideImg');
+    const bannerBox = document.getElementById('bannerBox');
+    const visitorTitle = document.getElementById('visitorTitle');
+    const memoryBadge = document.getElementById('memoryBadge');
+    const queueCount = document.getElementById('queueCount');
+    const timerFill = document.getElementById('timerFill');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const fsBtn = document.getElementById('fsBtn');
+    const connDot = document.getElementById('connDot');
+    const connText = document.getElementById('connText');
+
+    document.getElementById('uploadHint').textContent = `Visit ${window.location.origin} on your phone to share photos`;
+
+    function updateQueueLabel() {
+      queueCount.textContent = `Up next: ${queue.length}`;
+    }
+
+    function startProgressBar(duration) {
+      timerFill.style.transition = 'none';
+      timerFill.style.width = '0%';
+      void timerFill.offsetWidth; // trigger reflow
+      timerFill.style.transition = `width ${duration}ms linear`;
+      timerFill.style.width = '100%';
+    }
+
+    function playNext() {
+      if (queue.length === 0) {
+        isPlaying = false;
+        slideContainer.style.display = 'none';
+        idleScreen.style.display = 'block';
+        return;
+      }
+
+      isPlaying = true;
+      isPaused = false;
+      pauseBtn.textContent = 'Pause';
+      const slide = queue.shift();
+      updateQueueLabel();
+
+      idleScreen.style.display = 'none';
+      slideContainer.style.display = 'flex';
+
+      // Restart Ken Burns & banner animations cleanly
+      slideImg.style.animation = 'none';
+      bannerBox.style.animation = 'none';
+      void slideImg.offsetWidth;
+      slideImg.style.animation = `kenBurns ${slideDurationMs + 1000}ms ease-out forwards`;
+      bannerBox.style.animation = 'slideInLeft 0.45s ease-out';
+
+      ambientBg.src = slide.url;
+      slideImg.src = slide.url;
+
+      visitorTitle.textContent = slide.isReturning
+        ? `Welcome back, ${slide.visitorName}!`
+        : `Welcome, ${slide.visitorName}!`;
+
+      bannerBox.className = slide.isReturning ? 'banner returning' : 'banner';
+      memoryBadge.style.display = slide.type === 'previous' ? 'inline-block' : 'none';
+
+      remainingMs = slideDurationMs;
+      slideStartedAt = Date.now();
+      startProgressBar(slideDurationMs);
+
+      clearTimeout(currentTimer);
+      currentTimer = setTimeout(playNext, slideDurationMs);
+    }
+
+    function enqueueSlides(slides) {
+      queue.push(...slides);
+      updateQueueLabel();
+      if (!isPlaying) {
+        playNext();
+      }
+    }
+
+    pauseBtn.addEventListener('click', () => {
+      if (!isPlaying) return;
+      if (!isPaused) {
+        isPaused = true;
+        clearTimeout(currentTimer);
+        remainingMs = Math.max(500, remainingMs - (Date.now() - slideStartedAt));
+        const computedWidth = getComputedStyle(timerFill).width;
+        timerFill.style.transition = 'none';
+        timerFill.style.width = computedWidth;
+        pauseBtn.textContent = 'Resume';
+      } else {
+        isPaused = false;
+        slideStartedAt = Date.now();
+        timerFill.style.transition = `width ${remainingMs}ms linear`;
+        timerFill.style.width = '100%';
+        currentTimer = setTimeout(playNext, remainingMs);
+        pauseBtn.textContent = 'Pause';
+      }
+    });
+
+    fsBtn.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    async function init() {
+      try {
+        const cfgRes = await fetch('/api/config');
+        const cfg = await cfgRes.json();
+        if (cfg.slideDurationMs) slideDurationMs = cfg.slideDurationMs;
+      } catch (_) {}
+
+      const socket = io();
+      socket.on('connect', () => {
+        connDot.classList.remove('offline');
+        connText.textContent = 'LIVE';
+      });
+      socket.on('disconnect', () => {
+        connDot.classList.add('offline');
+        connText.textContent = 'RECONNECTING...';
+      });
+
+      socket.on('slideshow:enqueue', (payload) => {
+        const formatted = payload.slides.map((s) => ({
+          ...s,
+          visitorName: payload.visitorName,
+          isReturning: payload.isReturning,
+        }));
+        enqueueSlides(formatted);
+      });
+
+      socket.on('slideshow:purge', ({ visitorName }) => {
+        for (let i = queue.length - 1; i >= 0; i--) {
+          if (queue[i].visitorName === visitorName) {
+            queue.splice(i, 1);
+          }
+        }
+        updateQueueLabel();
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

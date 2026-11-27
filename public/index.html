@@ -1,0 +1,488 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Share Your Visit Photos</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: rgba(20, 28, 46, 0.85);
+      --surface: #0f1626;
+      --border: rgba(148, 163, 184, 0.18);
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top left, #1e1b4b, var(--bg) 55%),
+                  radial-gradient(circle at bottom right, #0f172a, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      max-width: 490px;
+      width: 100%;
+      padding: 2rem;
+      border-radius: 22px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+      animation: fadeUp 0.4s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .header { text-align: center; margin-bottom: 1.6rem; }
+    .pill-tag {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      background: rgba(59, 130, 246, 0.15); color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 0.3rem 0.8rem; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600; margin-bottom: 0.75rem;
+    }
+    h1 {
+      font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 30%, #93c5fd 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 0.4rem;
+    }
+    p.sub { color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+
+    .field-group { margin-bottom: 1.25rem; }
+    label { display: block; font-weight: 600; margin-bottom: 0.45rem; font-size: 0.88rem; color: #e2e8f0; }
+    .hint { font-weight: 400; color: var(--muted); font-size: 0.8rem; }
+
+    input[type="text"] {
+      width: 100%; padding: 0.8rem 1rem; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: #fff; font-size: 1rem; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus {
+      outline: none; border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+
+    /* 4-Digit PIN Boxes */
+    .pin-row { display: flex; align-items: center; gap: 0.6rem; }
+    .pin-boxes { display: flex; gap: 0.55rem; flex: 1; }
+    .pin-digit {
+      width: 100%; height: 3rem; text-align: center; font-size: 1.35rem; font-weight: 700;
+      border-radius: 12px; border: 1px solid var(--border); background: var(--surface);
+      color: #fff; transition: all 0.2s;
+    }
+    .pin-digit:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25); transform: translateY(-1px);
+    }
+    .toggle-pin {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 0 0.85rem; height: 3rem; border-radius: 12px; cursor: pointer;
+      font-size: 0.82rem; font-weight: 600; width: auto;
+    }
+    .toggle-pin:hover { color: #fff; border-color: #64748b; }
+
+    /* Drag & Drop Photo Zone */
+    .drop-zone {
+      border: 2px dashed rgba(96, 165, 250, 0.4);
+      background: rgba(15, 22, 38, 0.7);
+      border-radius: 16px;
+      padding: 1.4rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.1);
+      transform: scale(1.01);
+    }
+    .drop-icon { font-size: 2rem; margin-bottom: 0.35rem; display: block; }
+    .drop-title { font-weight: 600; font-size: 0.95rem; color: #e2e8f0; }
+    .drop-sub { font-size: 0.8rem; color: var(--muted); margin-top: 0.2rem; }
+
+    /* Thumbnail Grid */
+    .preview-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem;
+      margin-top: 0.85rem;
+    }
+    .thumb {
+      position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border); background: #0f172a;
+      animation: popIn 0.25s ease;
+    }
+    @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb .remove-btn {
+      position: absolute; top: 3px; right: 3px; width: 20px; height: 20px;
+      border-radius: 50%; background: rgba(15, 23, 42, 0.85); color: #fff;
+      border: none; font-size: 12px; line-height: 1; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .thumb .remove-btn:hover { background: var(--danger); }
+
+    /* Consent Card */
+    .consent-box {
+      display: flex; gap: 0.75rem; align-items: flex-start;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 0.95rem; border-radius: 12px; margin-bottom: 1.3rem;
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .consent-box:hover { border-color: rgba(148, 163, 184, 0.4); }
+    .consent-box input {
+      margin-top: 0.2rem; width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0;
+    }
+    .consent-text { font-size: 0.83rem; color: #cbd5e1; line-height: 1.4; }
+
+    /* Primary Button & Progress */
+    .btn-primary {
+      width: 100%; padding: 0.95rem; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white; font-weight: 700; font-size: 1rem; cursor: pointer;
+      box-shadow: 0 10px 20px -5px rgba(59, 130, 246, 0.45);
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 24px -5px rgba(59, 130, 246, 0.6); }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .btn-primary:disabled { background: #334155; box-shadow: none; color: #94a3b8; cursor: not-allowed; }
+
+    .progress-wrap {
+      display: none; width: 100%; height: 6px; background: var(--surface);
+      border-radius: 999px; overflow: hidden; margin-top: 0.9rem;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--success));
+      transition: width 0.25s ease;
+    }
+
+    /* Alert Toast */
+    .status {
+      margin-top: 1rem; padding: 0.9rem 1rem; border-radius: 12px;
+      font-size: 0.9rem; line-height: 1.4; display: none; animation: fadeUp 0.25s ease;
+    }
+    .status.ok { display: block; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+    .status.err { display: block; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; }
+
+    .footer-tools { margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1.1rem; }
+    details summary {
+      cursor: pointer; color: var(--muted); font-size: 0.84rem; font-weight: 600;
+      list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    details summary::-webkit-details-marker { display: none; }
+    .danger-panel { margin-top: 0.85rem; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); padding: 0.9rem; border-radius: 12px; }
+    .danger-panel p { font-size: 0.8rem; color: #fca5a5; margin-bottom: 0.65rem; }
+    .btn-danger {
+      width: 100%; padding: 0.7rem; border: none; border-radius: 10px;
+      background: var(--danger); color: #fff; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+    .btn-danger:hover { background: #dc2626; }
+
+    .tv-link {
+      display: block; text-align: center; margin-top: 1.2rem;
+      color: #93c5fd; text-decoration: none; font-size: 0.86rem; font-weight: 600;
+    }
+    .tv-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="pill-tag">LIVE VENUE WALL</div>
+      <h1>Share Your Visit Photos</h1>
+      <p class="sub">Post your snapshots straight to the big screen. Returning guests: enter your same Name &amp; PIN to replay past memories too!</p>
+    </div>
+
+    <form id="uploadForm" novalidate>
+      <div class="field-group">
+        <label for="name">Your Name</label>
+        <input type="text" id="name" name="name" placeholder="e.g., Priya Patel" autocomplete="name" required />
+      </div>
+
+      <div class="field-group">
+        <label>4-Digit Visitor PIN <span class="hint">(remembers your visits)</span></label>
+        <div class="pin-row">
+          <div class="pin-boxes" id="pinBoxes">
+            <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" aria-label="PIN digit 1" />
+            <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" aria-label="PIN digit 2" />
+            <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" aria-label="PIN digit 3" />
+            <input type="password" inputmode="numeric" maxlength="1" class="pin-digit" aria-label="PIN digit 4" />
+          </div>
+          <button type="button" class="toggle-pin" id="togglePinBtn">Show</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Select Photos <span class="hint" id="selectedCount">(0 / 5 selected)</span></label>
+        <div class="drop-zone" id="dropZone">
+          <span class="drop-icon">📸</span>
+          <div class="drop-title">Tap to choose or drag &amp; drop photos here</div>
+          <div class="drop-sub">JPG, PNG, or WebP &bull; Up to 5 photos (10 MB max each)</div>
+          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" multiple hidden />
+        </div>
+        <div class="preview-grid" id="previewGrid"></div>
+      </div>
+
+      <label class="consent-box" for="consent">
+        <input type="checkbox" id="consent" />
+        <span class="consent-text">
+          I confirm I have permission to share these photos and consent to displaying them publicly on the venue slideshow screen. <strong>GPS/EXIF location data is stripped automatically.</strong>
+        </span>
+      </label>
+
+      <button type="submit" class="btn-primary" id="submitBtn" disabled>Upload &amp; Play on Screen</button>
+      <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+    </form>
+
+    <div id="statusBox" class="status"></div>
+
+    <div class="footer-tools">
+      <details>
+        <summary>
+          <span>Privacy Controls &amp; Photo Takedown</span>
+          <span>▾</span>
+        </summary>
+        <div class="danger-panel">
+          <p>Want your photos removed from the slideshow and server? Enter your exact Name and 4-digit PIN above, then click below.</p>
+          <button type="button" id="deleteBtn" class="btn-danger">Permanently Delete All My Photos</button>
+        </div>
+      </details>
+      <a href="/display.html" target="_blank" class="tv-link">Launch Smart TV Slideshow Display &rarr;</a>
+    </div>
+  </div>
+
+  <script>
+    const nameInput = document.getElementById('name');
+    const pinInputs = Array.from(document.querySelectorAll('.pin-digit'));
+    const togglePinBtn = document.getElementById('togglePinBtn');
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const previewGrid = document.getElementById('previewGrid');
+    const selectedCount = document.getElementById('selectedCount');
+    const consentCheckbox = document.getElementById('consent');
+    const submitBtn = document.getElementById('submitBtn');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressBar = document.getElementById('progressBar');
+    const statusBox = document.getElementById('statusBox');
+
+    let selectedFiles = [];
+    let isUploading = false;
+
+    function getPinValue() {
+      return pinInputs.map(i => i.value).join('');
+    }
+
+    function updateSubmitState() {
+      const validName = nameInput.value.trim().length > 0;
+      const validPin = /^\d{4}$/.test(getPinValue());
+      const hasFiles = selectedFiles.length > 0;
+      const hasConsent = consentCheckbox.checked;
+      submitBtn.disabled = isUploading || !(validName && validPin && hasFiles && hasConsent);
+    }
+
+    function showStatus(msg, isError = false) {
+      statusBox.textContent = msg;
+      statusBox.className = 'status ' + (isError ? 'err' : 'ok');
+    }
+
+    // PIN input auto-advance & backspace handling
+    pinInputs.forEach((input, idx) => {
+      input.addEventListener('input', (e) => {
+        const val = e.target.value.replace(/\D/g, '');
+        e.target.value = val.slice(0, 1);
+        if (val && idx < pinInputs.length - 1) {
+          pinInputs[idx + 1].focus();
+        }
+        updateSubmitState();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+          pinInputs[idx - 1].focus();
+        }
+      });
+
+      input.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const pasted = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+        pasted.split('').forEach((ch, i) => {
+          if (pinInputs[i]) pinInputs[i].value = ch;
+        });
+        updateSubmitState();
+      });
+    });
+
+    togglePinBtn.addEventListener('click', () => {
+      const showing = pinInputs[0].type === 'text';
+      pinInputs.forEach(i => i.type = showing ? 'password' : 'text');
+      togglePinBtn.textContent = showing ? 'Show' : 'Hide';
+    });
+
+    // File selection & drag-and-drop
+    function addFiles(fileList) {
+      const incoming = Array.from(fileList);
+      for (const file of incoming) {
+        if (selectedFiles.length >= 5) {
+          showStatus('Maximum 5 photos allowed per upload.', true);
+          break;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          showStatus(`"${file.name}" exceeds the 10 MB limit and was skipped.`, true);
+          continue;
+        }
+        selectedFiles.push(file);
+      }
+      renderPreviews();
+      updateSubmitState();
+    }
+
+    function renderPreviews() {
+      previewGrid.innerHTML = '';
+      selectedCount.textContent = `(${selectedFiles.length} / 5 selected)`;
+      selectedFiles.forEach((file, index) => {
+        const div = document.createElement('div');
+        div.className = 'thumb';
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.onload = () => URL.revokeObjectURL(img.src);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'remove-btn';
+        btn.innerHTML = '&times;';
+        btn.title = 'Remove photo';
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          selectedFiles.splice(index, 1);
+          renderPreviews();
+          updateSubmitState();
+        };
+
+        div.appendChild(img);
+        div.appendChild(btn);
+        previewGrid.appendChild(div);
+      });
+    }
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      addFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+      });
+    });
+    dropZone.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+
+    nameInput.addEventListener('input', updateSubmitState);
+    consentCheckbox.addEventListener('change', updateSubmitState);
+
+    // Upload submission with XMLHttpRequest for real progress tracking
+    document.getElementById('uploadForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (submitBtn.disabled) return;
+
+      isUploading = true;
+      updateSubmitState();
+      statusBox.className = 'status';
+      submitBtn.textContent = 'Uploading & Sanitizing...';
+      progressWrap.style.display = 'block';
+      progressBar.style.width = '15%';
+
+      const formData = new FormData();
+      formData.append('name', nameInput.value.trim());
+      formData.append('pin', getPinValue());
+      formData.append('consent', consentCheckbox.checked ? 'true' : 'false');
+      selectedFiles.forEach(file => formData.append('photos', file));
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload');
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const pct = Math.min(90, Math.round((event.loaded / event.total) * 90));
+          progressBar.style.width = pct + '%';
+        }
+      };
+
+      xhr.onload = () => {
+        progressBar.style.width = '100%';
+        let data = {};
+        try { data = JSON.parse(xhr.responseText); } catch (_) {}
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          const msg = data.isReturning
+            ? `Welcome back, ${data.visitorName}! Uploaded ${data.newPhotosCount} new photo(s) + queued ${data.previousPhotosCount} memory photo(s) on the TV.`
+            : `Welcome, ${data.visitorName}! ${data.newPhotosCount} photo(s) sent live to the display screen.`;
+          showStatus(msg, false);
+          selectedFiles = [];
+          renderPreviews();
+        } else {
+          showStatus(data.error || 'Upload failed.', true);
+        }
+
+        setTimeout(() => {
+          progressWrap.style.display = 'none';
+          progressBar.style.width = '0%';
+        }, 600);
+
+        isUploading = false;
+        submitBtn.textContent = 'Upload & Play on Screen';
+        updateSubmitState();
+      };
+
+      xhr.onerror = () => {
+        showStatus('Network error. Please check your connection.', true);
+        progressWrap.style.display = 'none';
+        isUploading = false;
+        submitBtn.textContent = 'Upload & Play on Screen';
+        updateSubmitState();
+      };
+
+      xhr.send(formData);
+    });
+
+    // Takedown / Delete photos
+    document.getElementById('deleteBtn').addEventListener('click', async () => {
+      const name = nameInput.value.trim();
+      const pin = getPinValue();
+      if (!name || !/^\d{4}$/.test(pin)) {
+        showStatus('Enter your exact Name and 4-digit PIN in the fields above first.', true);
+        return;
+      }
+      const res = await fetch('/api/visitor/photos', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, pin }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus(data.error || 'Could not delete photos.', true);
+      } else {
+        showStatus(`Removed ${data.deletedCount} photo(s) and erased your visitor profile.`, false);
+      }
+    });
+  </script>
+</body>
+</html>
